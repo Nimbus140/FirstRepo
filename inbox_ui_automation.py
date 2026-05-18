@@ -147,19 +147,19 @@ def mark_processed(conn: sqlite3.Connection, message_id: str) -> None:
     conn.commit()
 
 
-def build_search_query(trigger: dict) -> str:
-    parts = []
+def build_search_criteria(trigger: dict) -> list[str]:
+    criteria: list[str] = []
     if bool(trigger.get("unseen_only", True)):
-        parts.append("UNSEEN")
+        criteria.append("UNSEEN")
 
     sender = str(trigger.get("sender", "")).strip()
     if sender:
-        parts.append(f'FROM "{sender}"')
+        criteria.append(f'FROM "{sender}"')
 
-    if not parts:
-        parts.append("ALL")
+    if not criteria:
+        criteria.append("ALL")
 
-    return f"({' '.join(parts)})"
+    return criteria
 
 
 def strip_html(html_text: str) -> str:
@@ -307,23 +307,36 @@ def process_cycle(
         if status != "OK":
             raise RuntimeError(f"Unable to open mailbox: {mailbox}")
 
-        status, ids_data = imap.search(None, build_search_query(trigger))
+        criteria = build_search_criteria(trigger)
+        status, ids_data = imap.search(None, *criteria)
         if status != "OK":
             raise RuntimeError("IMAP search failed.")
 
         ids = ids_data[0].split()
         for msg_id in ids:
+            # Fetch only the Message-ID header first to check dedup before
+            # downloading the full body.
+            status, hdr_data = imap.fetch(msg_id, "(BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])")
+            if status != "OK" or not hdr_data or hdr_data[0] is None:
+                continue
+
+            partial = email.message_from_bytes(hdr_data[0][1])
+            message_id = partial.get("Message-ID") or f"imap-{msg_id.decode()}"
+            if is_processed(db_conn, message_id):
+                continue
+
+            # Full body fetch only for messages not yet seen by this tool.
             status, msg_data = imap.fetch(msg_id, "(BODY.PEEK[])")
             if status != "OK" or not msg_data or msg_data[0] is None:
                 continue
 
             raw_email = msg_data[0][1]
             message = email.message_from_bytes(raw_email, policy=policy.default)
-            message_id = message.get("Message-ID") or f"imap-{msg_id.decode()}"
-            if is_processed(db_conn, message_id):
-                continue
 
             if not message_matches_trigger(message, trigger):
+                # Record as processed so it is not re-fetched on future cycles.
+                if not dry_run:
+                    mark_processed(db_conn, message_id)
                 continue
 
             matched_count += 1
