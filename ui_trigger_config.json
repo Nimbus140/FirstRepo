@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "profile_name": "daily_file_ui_test_prototype",
+    "purpose": "Prototype the Daily File mail trigger and a manual-style Daktronics UI test flow.",
+    "status": "In progress. Mail matching and UI test steps are wired; coordinates are still placeholders."
+  },
+  "trigger": {
+    "sender": "noreply.dailyfile@lc.ca.gov",
+    "subject_contains": [
+      "Senate",
+      "Regular Daily File",
+      "Floor Session File"
+    ],
+    "phrases": [
+      "daily file"
+    ],
+    "unseen_only": true
+  },
+  "automation": {
+    "app_path": "",
+    "app_args": [],
+    "window_title_contains": "",
+    "window_wait_seconds": 10,
+    "launch_wait_seconds": 0,
+    "steps": [
+      {
+        "label": "Open the app shortcut like a manual test",
+        "type": "click",
+        "origin": "screen",
+        "x": 120,
+        "y": 220,
+        "button": "left",
+        "count": 2,
+        "click_delay_seconds": 0.12,
+        "delay_after": 2.0
+      },
+      {
+        "label": "Bring the opened app to the foreground",
+        "type": "focus_window",
+        "title_contains": "Daktronics",
+        "timeout_seconds": 10,
+        "delay_after": 0.5
+      },
+      {
+        "label": "Click into the first field",
+        "type": "click",
+        "origin": "window",
+        "x": 120,
+        "y": 85,
+        "button": "left",
+        "count": 1,
+        "delay_after": 1.0
+      },
+      {
+        "label": "Type a test value",
+        "type": "type_text",
+        "text": "UI automation test 04/30/2026",
+        "delay_after": 0.5
+      },
+      {
+        "label": "Advance to the next control",
+        "type": "key",
+        "key": "TAB",
+        "delay_after": 0.4
+      },
+      {
+        "label": "Submit a simple test action",
+        "type": "key",
+        "key": "ENTER",
+        "delay_after": 2.0
+      },
+      {
+        "label": "Click a secondary control",
+        "type": "click",
+        "origin": "window",
+        "x": 240,
+        "y": 140,
+        "button": "left",
+        "count": 1,
+        "delay_after": 1.5
+      },
+      {
+        "label": "Pause so the result can be observed",
+        "type": "sleep",
+        "seconds": 2
+      }
+    ]
+  }
+}
